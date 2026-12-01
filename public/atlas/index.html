@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <base href="/atlas/" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Interactive Culinary Atlas of the World — by Christian Coandă</title>
-  <meta name="description" content="Michelin-starred restaurants of the world on an interactive 3D globe. Created by Christian Coandă." />
+  <title>Europe on a Plate — Twenty Countries, One Table</title>
+  <meta name="description" content="Europe on a Plate: twenty countries and their dishes on an interactive 3D globe. By Christian Coandă &amp; Mariana Caragicu Coandă." />
   <meta name="author" content="Christian Coandă" />
   <meta name="theme-color" content="#000000" />
   <link rel="icon" href="/atlas/icons/favicon.ico" sizes="any" />
@@ -19,7 +19,7 @@
 </head>
 <body>
   <div id="globe" aria-label="Interactive 3D globe"></div>
-  <div id="loader"><div class="loader-ring"></div><span>Preparing the world's table…</span></div>
+  <div id="loader"><div class="loader-ring"></div><span>Setting the table…</span></div>
 
   <!-- Owner crest -->
   <a id="brand" class="brand" target="_blank" rel="noopener" aria-label="Christian Coandă">
@@ -29,39 +29,53 @@
 
   <!-- Title -->
   <header class="title">
-    <h1>Interactive Culinary Atlas <em>of the World</em></h1>
-    <p class="tagline">Michelin-Starred Restaurants Worldwide</p>
+    <h1>Europe on a Plate</h1>
+    <p class="tagline">Twenty Countries, One Table</p>
     <p class="powered"><button id="eopBtn" class="eop-btn" type="button" aria-haspopup="dialog" aria-controls="eopModal">Powered by <span>Europe on a Plate</span></button></p>
   </header>
 
-  <!-- Panel -->
-  <aside id="panel" class="panel glass" aria-label="Navigation">
+  <a id="getBook" class="get-book" target="_blank" rel="noopener">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H19v15H5.5A1.5 1.5 0 0 0 4 19.5v-15Zm0 15A1.5 1.5 0 0 0 5.5 21H19v-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+    Get the Book
+  </a>
+
+  <!-- Panel: countries of the book -->
+  <aside id="panel" class="panel glass" aria-label="Countries">
     <button id="panelToggle" class="panel-toggle" aria-label="Collapse panel" title="Collapse / expand">
       <svg viewBox="0 0 24 24" width="16" height="16"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     </button>
     <div class="panel-inner">
-      <div class="search">
-        <svg class="search-ico" viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-        <input id="searchInput" type="search" placeholder="Search restaurant, city, country…" autocomplete="off" aria-label="Search" />
-        <ul id="searchResults" class="search-results" role="listbox"></ul>
-      </div>
-
-      <section>
-        <h2>Filters</h2>
-        <div id="starFilters" class="star-filters"></div>
-      </section>
-
-      <section class="countries-section">
-        <h2>Countries</h2>
-        <ul id="countryList" class="country-list"></ul>
-      </section>
-
-      <p class="panel-foot">Drag to rotate · Scroll to zoom</p>
+      <h2>The Countries</h2>
+      <ul id="countryList" class="country-list"></ul>
     </div>
   </aside>
 
+  <!-- Photos around the selected country -->
+  <div id="ring" hidden>
+    <svg aria-hidden="true"><defs><linearGradient id="lineGold" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset="1" stop-color="#d9a72a"/></linearGradient></defs><g id="lines"></g></svg>
+    <div id="photos"></div>
+  </div>
+  <div id="cap" class="cap glass" hidden></div>
+
   <div id="visitors" class="visitors" aria-label="Visitors" hidden></div>
   <footer class="footer">Created by <span>Christian Coandă</span> &amp; <span>Mariana Caragicu Coandă</span></footer>
+
+  <!-- Large photo -->
+  <div id="lb" class="lb" role="dialog" aria-modal="true" aria-label="Dish photo" hidden>
+    <div class="lb-back" data-close></div>
+    <div class="lb-box">
+      <a id="lbImg" class="lb-img" target="_blank" rel="noopener" title="See it in the book on Amazon"><img alt="" /></a>
+      <div class="lb-txt">
+        <h3 id="lbName"></h3>
+        <p id="lbCountry"></p>
+        <a id="lbBuy" class="lb-buy" target="_blank" rel="noopener">See it in the book on Amazon →</a>
+        <div id="lbCount" class="lb-count"></div>
+      </div>
+    </div>
+    <button class="lb-btn lb-close" type="button" aria-label="Close" data-close>×</button>
+    <button class="lb-btn lb-prev" type="button" aria-label="Previous dish">‹</button>
+    <button class="lb-btn lb-next" type="button" aria-label="Next dish">›</button>
+  </div>
 
   <!-- Europe on a Plate panel -->
   <div id="eopModal" class="eop" role="dialog" aria-modal="true" aria-labelledby="eopTitle" hidden>
@@ -70,10 +84,10 @@
       <button class="eop-close" type="button" aria-label="Close" data-close>×</button>
       <div class="eop-ornament" aria-hidden="true"><span></span>✦<span></span></div>
       <h2 id="eopTitle">Europe on a Plate</h2>
-      <p class="eop-sub">A Culinary Journey Through Europe's Finest Destinations</p>
+      <p class="eop-sub">Twenty Countries, One Table</p>
       <div class="eop-body">
         <p>Europe on a Plate takes readers on a culinary journey across 20 European countries, exploring their rich cultures, traditions, flavors, and destinations.</p>
-        <p>Written by Christian Coandă and Mariana Caragicu Coandă, the book weaves together gastronomy, travel, and history into a vibrant exploration of the continent. From cherished family recipes and regional specialties to the stories behind Europe’s most memorable dining experiences, it offers an inspiring look at the people and places that shape European cuisine.</p>
+        <p>Written by Christian Coandă and Mariana Caragicu Coandă, the book weaves together gastronomy, travel, and history into a vibrant exploration of the continent. From cherished family recipes and regional specialties to the stories behind Europe’s most memorable dishes, it offers an inspiring look at the people and places that shape European cuisine.</p>
         <p>To bring these flavors into your own kitchen, the book also includes access to a complimentary collection of recipes for every dish described in its pages.</p>
         <h3>About the Authors</h3>
         <p>Christian Coandă and Mariana Caragicu Coandă are authors, travelers, and culinary enthusiasts united by a passion for food, history, and cultural discovery. Through their books and digital projects, they invite readers to explore the traditions and stories that make world cuisine one of humanity’s richest cultural treasures.</p>
@@ -82,13 +96,10 @@
     </article>
   </div>
 
-  <!-- Restaurant card -->
-  <article id="card" class="card glass" aria-live="polite" hidden></article>
-
   <script src="assets/vendor/globe.gl.min.js"></script>
   <script src="js/textures.js"></script>
   <script src="js/config.js"></script>
-  <script src="data/restaurants.js"></script>
+  <script src="js/book-data.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

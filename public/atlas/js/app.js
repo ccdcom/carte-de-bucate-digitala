@@ -1,31 +1,51 @@
 /* ==========================================================================
-   Interactive Culinary Atlas of the World — version 1 (Michelin only)
+   Europe on a Plate — Twenty Countries, One Table
+   Interactive globe: countries of the book, their dishes, links to the book.
    Created by Christian Coandă
    ========================================================================== */
 (function () {
   "use strict";
   const CFG = window.ATLAS_CONFIG;
-  const POS = window.CITY_POSITIONS || {};
+  const BOOK = (window.BOOK || []).slice().sort((a, b) => a.country.localeCompare(b.country, "en"));
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const norm = (s) => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-  const starsText = (n) => "⭐".repeat(n);
+  const mobile = () => innerWidth <= 720;
+  const AMAZON = CFG.amazonUrl;
 
-  /* ---- Place restaurants: same-city restaurants are spread slightly so each is clickable */
-  const byCity = {};
-  const items = (window.MICHELIN || []).map((r, i) => {
-    const key = r.city + "|" + r.country;
-    const p = POS[key];
-    if (!p) { console.warn("No position for", key); return null; }
-    const k = (byCity[key] = (byCity[key] || 0) + 1) - 1;
-    const ang = k * 2.399963, rad = k ? 0.018 * Math.sqrt(k) : 0;   // golden-angle spiral, ~2 km steps
-    return Object.assign({ id: i, lat: p[0] + rad * Math.sin(ang), lng: p[1] + rad * Math.cos(ang) / Math.cos(p[0] * Math.PI / 180), _q: norm(r.name + " " + r.city + " " + r.country) }, r);
-  }).filter(Boolean);
+  /* ---- Small, discreet flags (simplified, 30×20) */
+  const tri = (a, b, c, vertical = true) => vertical
+    ? `<rect width="10" height="20" fill="${a}"/><rect x="10" width="10" height="20" fill="${b}"/><rect x="20" width="10" height="20" fill="${c}"/>`
+    : `<rect width="30" height="7" fill="${a}"/><rect y="6.67" width="30" height="7" fill="${b}"/><rect y="13.33" width="30" height="6.67" fill="${c}"/>`;
+  const nordic = (bg, cross, inner) => `<rect width="30" height="20" fill="${bg}"/><rect x="8" width="${inner ? 6 : 4}" height="20" fill="${cross}"/><rect y="${inner ? 7 : 8}" width="30" height="${inner ? 6 : 4}" fill="${cross}"/>` +
+    (inner ? `<rect x="9.5" width="3" height="20" fill="${inner}"/><rect y="8.5" width="30" height="3" fill="${inner}"/>` : "");
+  const FLAGS = {
+    "Romania": tri("#002B7F", "#FCD116", "#CE1126"),
+    "Bulgaria": tri("#fff", "#00966E", "#D62612", false),
+    "Greece": Array.from({ length: 9 }, (_, i) => `<rect y="${i * 20 / 9}" width="30" height="${20 / 9 + .05}" fill="${i % 2 ? "#fff" : "#0D5EAF"}"/>`).join("") + `<rect width="11.1" height="11.1" fill="#0D5EAF"/><rect x="4.44" width="2.22" height="11.1" fill="#fff"/><rect y="4.44" width="11.1" height="2.22" fill="#fff"/>`,
+    "Italy": tri("#009246", "#fff", "#CE2B37"),
+    "Spain": `<rect width="30" height="20" fill="#AA151B"/><rect y="5" width="30" height="10" fill="#F1BF00"/>`,
+    "Portugal": `<rect width="30" height="20" fill="#FF0000"/><rect width="12" height="20" fill="#006600"/><circle cx="12" cy="10" r="4" fill="#FFCC00"/><circle cx="12" cy="10" r="2.4" fill="#fff" stroke="#FF0000" stroke-width="1"/>`,
+    "France": tri("#0055A4", "#fff", "#EF4135"),
+    "Belgium": tri("#000", "#FDDA24", "#EF3340"),
+    "Netherlands": tri("#AE1C28", "#fff", "#21468B", false),
+    "United Kingdom": `<rect width="30" height="20" fill="#012169"/><path d="M0,0 30,20M30,0 0,20" stroke="#fff" stroke-width="4"/><path d="M0,0 30,20M30,0 0,20" stroke="#C8102E" stroke-width="1.6"/><path d="M15,0v20M0,10h30" stroke="#fff" stroke-width="6"/><path d="M15,0v20M0,10h30" stroke="#C8102E" stroke-width="3.4"/>`,
+    "Switzerland": `<rect width="30" height="20" fill="#DA291C"/><rect x="13" y="4" width="4" height="12" fill="#fff"/><rect x="9" y="8" width="12" height="4" fill="#fff"/>`,
+    "Austria": tri("#C8102E", "#fff", "#C8102E", false),
+    "Germany": tri("#000", "#DD0000", "#FFCE00", false),
+    "Czechia": `<rect width="30" height="10" fill="#fff"/><rect y="10" width="30" height="10" fill="#D7141A"/><path d="M0,0 15,10 0,20Z" fill="#11457E"/>`,
+    "Hungary": tri("#CE2939", "#fff", "#477050", false),
+    "Poland": `<rect width="30" height="10" fill="#fff"/><rect y="10" width="30" height="10" fill="#DC143C"/>`,
+    "Denmark": nordic("#C8102E", "#fff"),
+    "Norway": nordic("#BA0C2F", "#fff", "#00205B"),
+    "Sweden": nordic("#006AA7", "#FECC02"),
+    "Finland": nordic("#fff", "#002F6C")
+  };
+  const flag = (c) => `<svg class="flag" viewBox="0 0 30 20" aria-hidden="true">${FLAGS[c] || ""}</svg>`;
 
-  const state = { stars: new Set([1, 2, 3]), country: null, selected: null };
-  const visible = () => items.filter((r) => state.stars.has(r.stars) && (!state.country || r.country === state.country));
+  const state = { country: null, open: null };
+  let markerHit = 0;   // a click on a marker must not also count as a click on the globe   // country = selected in panel; open = photos shown
 
-  /* ---- Globe */
+  /* ---- Globe (unchanged look and motion) */
   let globe, idleTimer;
   function initGlobe() {
     const g = CFG.globe;
@@ -36,16 +56,10 @@
       .showAtmosphere(true)
       .atmosphereColor(g.atmosphereColor)
       .atmosphereAltitude(g.atmosphereAltitude)
-      .pointLat("lat").pointLng("lng")
-      .pointColor((d) => (state.selected && state.selected.id === d.id ? "#ffffff" : CFG.starColors[d.stars]))
-      .pointAltitude((d) => (d.stars === 3 ? 0.014 : d.stars === 2 ? 0.004 : 0.002))
-      .pointRadius((d) => (d.stars === 3 ? 0.34 : d.stars === 2 ? 0.17 : 0.11))
-      .pointResolution(10)
-      .pointsMerge(false)
-      .pointsTransitionDuration(0)
-      .pointLabel((d) => `<div class="hover-label">${starsText(d.stars)} ${esc(d.name)}</div>`)
-      .onPointClick(select)
-      .onGlobeClick(closeCard)
+      .htmlLat("lat").htmlLng("lng").htmlAltitude(0.005)
+      .htmlElement(marker)
+      .htmlTransitionDuration(0)
+      .onGlobeClick(() => { if (performance.now() - markerHit > 700) closeRing(); })
       .pointOfView(g.startView, 0);
 
     const ctl = globe.controls();
@@ -58,178 +72,207 @@
     ctl.addEventListener("start", pauseRotation);
 
     const size = () => globe.width(innerWidth).height(innerHeight);
-    size(); addEventListener("resize", size);
-    render();
-    globe.onGlobeReady(() => $("#loader").classList.add("gone"));
+    size(); addEventListener("resize", () => { size(); if (state.open) layoutRing(); });
+    renderMarkers();
+    globe.onGlobeReady(() => { $("#loader").classList.add("gone"); sharpen(); });
     setTimeout(() => $("#loader").classList.add("gone"), 6000);
+    requestAnimationFrame(frame);
+  }
+
+  /* Crisper texture: maximum anisotropic filtering + trilinear mipmaps */
+  function sharpen(tries = 0) {
+    const m = globe.globeMaterial && globe.globeMaterial();
+    const r = globe.renderer && globe.renderer();
+    if (!m || !m.map || !m.map.image || !r) { if (tries < 50) setTimeout(() => sharpen(tries + 1), 200); return; }
+    const aniso = r.capabilities.getMaxAnisotropy();
+    [m.map, m.bumpMap].forEach((t) => { if (t) { t.anisotropy = aniso; t.generateMipmaps = true; t.needsUpdate = true; } });
+    m.needsUpdate = true;
   }
 
   function pauseRotation() {
     globe.controls().autoRotate = false;
     clearTimeout(idleTimer);
-    idleTimer = setTimeout(() => { if (!state.selected) globe.controls().autoRotate = true; }, CFG.globe.idleSeconds * 1000);
+    idleTimer = setTimeout(() => { if (!state.country && !state.open) globe.controls().autoRotate = true; }, CFG.globe.idleSeconds * 1000);
   }
 
-  function render() { globe.pointsData(visible()); }
-
-  /* ---- Gold laurel crest: 1★ thin laurels, 2★ richer, 3★ full wreath + small crown */
-  function crest(letter, stars) {
-    const cx = 100, cy = 96, R = 62;
-    const cfg = { 1: { n: 6, span: [118, 205], inner: false, w: 0.65 },
-                  2: { n: 9, span: [112, 238], inner: true,  w: 0.85 },
-                  3: { n: 11, span: [104, 262], inner: true, w: 1 } }[stars] || { n: 6, span: [118, 205], inner: false, w: 0.65 };
-    const leaf = "M0,0 C4.5,-6 4.5,-15 0,-21 C-4.5,-15 -4.5,-6 0,0Z";
-    // build the left branch, then mirror it exactly for the right one
-    const [a0, a1] = cfg.span, rad = (x) => x * Math.PI / 180;
-    const pt = (ang, r = R) => [cx + r * Math.cos(rad(ang)), cy + r * Math.sin(rad(ang))];
-    let d = "";
-    for (let k = 0; k <= 24; k++) { const [x, y] = pt(a0 + (a1 - a0) * k / 24); d += (k ? "L" : "M") + x.toFixed(1) + "," + y.toFixed(1); }
-    let half = `<path d="${d}" fill="none" stroke="url(#gold)" stroke-width="1.6" stroke-linecap="round"/>`;
-    for (let i = 0; i < cfg.n; i++) {
-      const t = (i + 0.5) / cfg.n, ang = a0 + (a1 - a0) * t, [x, y] = pt(ang);
-      const sc = (0.8 + 0.3 * Math.sin(Math.PI * t)) * (stars === 1 ? 0.85 : 1);
-      const dir = ang - 180;                                   // leaf follows the stem upward
-      half += `<path d="${leaf}" transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${(dir - 34).toFixed(1)}) scale(${(cfg.w * sc).toFixed(2)},${sc.toFixed(2)})" fill="url(#gold)"/>`;
-      if (cfg.inner) half += `<path d="${leaf}" transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${(dir + 34).toFixed(1)}) scale(${(cfg.w * sc * 0.85).toFixed(2)},${(sc * 0.85).toFixed(2)})" fill="url(#goldDeep)"/>`;
-      if (stars === 3 && i % 3 === 1) { const [bx, by] = pt(ang, R - 11); half += `<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="2.2" fill="url(#gold)"/>`; }
-    }
-    const leaves = half + `<g transform="translate(200,0) scale(-1,1)">${half}</g>`, berries = "";
-    const crown = stars === 3 ? `<path d="M84,30 L86,16 L93,24 L100,11 L107,24 L114,16 L116,30 Z" fill="url(#gold)" stroke="#fff3c4" stroke-width=".6"/>
-      <rect x="83.5" y="30" width="33" height="4" rx="1.5" fill="url(#goldDeep)"/>
-      <circle cx="100" cy="11" r="2" fill="#fff6d8"/><circle cx="86" cy="16" r="1.5" fill="#fff6d8"/><circle cx="114" cy="16" r="1.5" fill="#fff6d8"/>` : "";
-    const ribbon = stars >= 2 ? `<path d="M88,158 Q100,152 112,158 L108,166 Q100,162 92,166 Z" fill="url(#goldDeep)"/>` : "";
-    return `<svg class="crest" viewBox="0 0 200 176" aria-hidden="true">
-      <defs>
-        <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4c2"/><stop offset=".45" stop-color="#f2c94c"/><stop offset=".75" stop-color="#c9971f"/><stop offset="1" stop-color="#f7d774"/></linearGradient>
-        <linearGradient id="goldDeep" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6b83a"/><stop offset="1" stop-color="#9c7414"/></linearGradient>
-        <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-      </defs>
-      <g filter="url(#glow)">${leaves}${berries}${crown}${ribbon}</g>
-      <text x="100" y="${cy + 2}" text-anchor="middle" dominant-baseline="central" class="crest-letter" fill="url(#gold)" filter="url(#glow)">${esc(letter)}</text>
-    </svg>`;
+  /* ---- Country markers: a pulsing gold point, flag and name */
+  function marker(d) {
+    const el = document.createElement("div");
+    const single = state.country === d.country;
+    el.className = "mk" + (single ? " sel" : " small") + (state.open && state.open.country === d.country ? " open" : "");
+    el.innerHTML = `<div class="mk-dot" role="button" tabindex="0" aria-label="${esc(d.country)}: show the dishes"></div>
+      <div class="mk-label">${flag(d.country)}${esc(d.country)}</div>
+      ${single ? `<div class="mk-hint">Click to see the dishes</div>` : ""}`;
+    const go = (e) => { e.stopPropagation(); markerHit = performance.now(); openRing(d); };
+    el.addEventListener("pointerdown", () => { markerHit = performance.now(); });
+    el.querySelector(".mk-dot").addEventListener("click", go);
+    el.querySelector(".mk-label").addEventListener("click", go);
+    el.querySelector(".mk-dot").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") go(e); });
+    return el;
+  }
+  function renderMarkers() {
+    globe.htmlElementsData((state.country ? BOOK.filter((c) => c.country === state.country) : BOOK).map((c) => Object.assign({}, c)));   // fresh objects → markers redrawn
   }
 
-  /* ---- Card */
-  function select(r) {
-    state.selected = r;
-    pauseRotation();
-    render();
-    const q = encodeURIComponent(`${r.name} ${r.city} ${r.country}`);
-    const href = r.website || "https://www.google.com/search?q=" + q + "%20restaurant";
-    const rank = ["", "One Michelin Star", "Two Michelin Stars", "Three Michelin Stars"][r.stars];
-    const mono = r.name.replace(/^(the|le|la|il|el|restaurant)\s+/i, "").charAt(0).toUpperCase();
-    const info = [
-      r.chef && ["👨‍🍳", r.chef],
-      r.cuisine && ["🍽", r.cuisine],
-      r.address && ["📍", r.address],
-      r.phone && ["📞", r.phone]
-    ].filter(Boolean);
-    const btn = (url, label, ghost) => `<a class="card-btn${ghost ? " ghost" : ""}" href="${esc(url)}" target="_blank" rel="noopener">${label}</a>`;
-    $("#card").innerHTML = `
-      <button class="card-close" aria-label="Close">×</button>
-      <div class="card-photo s${r.stars}">
-        ${r.image ? `<img src="${esc(r.image)}" alt="${esc(r.name)}" />` : crest(mono, r.stars)}
-      </div>
-      <div class="card-body s${r.stars}">
-        <div class="card-stars">${starsText(r.stars)}</div>
-        <div class="card-rank">${rank}</div>
-        <h3>${esc(r.name)}</h3>
-        <p class="card-place">${esc(r.city)}, ${esc(r.country)}</p>
-        <ul class="card-info">${info.map(([i, t]) => `<li><span>${i}</span><span>${esc(t)}</span></li>`).join("")}</ul>
-        <div class="card-actions">
-          ${btn(href, r.website ? "🌐 Website" : "🌐 Find Website")}
-          ${r.reservation ? btn(r.reservation, "🗓 Reserve") : ""}
-          ${btn("https://www.google.com/maps/search/?api=1&query=" + q, "📍 Google Maps", true)}
-          ${r.phone ? btn("tel:" + r.phone.replace(/[^+\d]/g, ""), "📞 Call", true) : ""}
-        </div>
-      </div>`;
-    $("#card").hidden = false;
-    $("#card .card-close").onclick = closeCard;
-    const alt = Math.min(globe.pointOfView().altitude, 0.9);
-    globe.pointOfView({ lat: r.lat, lng: r.lng, altitude: alt }, 1200);
-  }
-  function closeCard() {
-    if (!state.selected) return;
-    state.selected = null;
-    $("#card").hidden = true;
-    render();
-    pauseRotation();
-  }
-
-  /* ---- Star filters */
-  function buildFilters() {
-    const box = $("#starFilters");
-    box.innerHTML = [1, 2, 3].map((n) => {
-      const c = items.filter((r) => r.stars === n).length;
-      const on = state.stars.has(n);
-      return `<button class="chip ${on ? "on" : ""} s${n}" data-stars="${n}" aria-pressed="${on}" ${c ? "" : 'title="Not in the database yet"'}>
-        <span class="dot"></span>${starsText(n)}<span class="count">${c}</span></button>`;
-    }).join("");
-    box.onclick = (e) => {
-      const b = e.target.closest("[data-stars]"); if (!b) return;
-      const n = +b.dataset.stars;
-      state.stars.has(n) ? state.stars.delete(n) : state.stars.add(n);
-      b.classList.toggle("on", state.stars.has(n));
-      b.setAttribute("aria-pressed", state.stars.has(n));
-      render(); buildCountries();
-    };
-  }
-
-  /* ---- Countries (alphabetical) */
+  /* ---- Panel: All Countries + one button per country */
   function buildCountries() {
-    const counts = {};
-    items.filter((r) => state.stars.has(r.stars)).forEach((r) => (counts[r.country] = (counts[r.country] || 0) + 1));
-    const names = Object.keys(counts).sort((a, b) => a.localeCompare(b, "en"));
-    const total = names.reduce((s, n) => s + counts[n], 0);
     $("#countryList").innerHTML =
-      `<li><button data-country="" class="${state.country ? "" : "on"}">All countries<span>${total}</span></button></li>` +
-      names.map((n) => `<li><button data-country="${esc(n)}" class="${state.country === n ? "on" : ""}">${esc(n)}<span>${counts[n]}</span></button></li>`).join("");
+      `<li><button class="all ${state.country ? "" : "on"}" data-country="">
+        <svg class="globe-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+        All Countries<span class="n">${BOOK.length}</span></button></li>` +
+      BOOK.map((c) => `<li><button data-country="${esc(c.country)}" class="${state.country === c.country ? "on" : ""}">${flag(c.country)}${esc(c.country)}<span class="n">${c.dishes.length}</span></button></li>`).join("");
   }
   $("#countryList").addEventListener("click", (e) => {
     const b = e.target.closest("[data-country]"); if (!b) return;
-    state.country = b.dataset.country || null;
-    closeCard(); render(); buildCountries();
-    if (state.country) {
-      const pts = items.filter((r) => r.country === state.country);
-      const lat = pts.reduce((s, r) => s + r.lat, 0) / pts.length;
-      const lng = pts.reduce((s, r) => s + r.lng, 0) / pts.length;
-      const spread = Math.max(...pts.map((r) => Math.hypot(r.lat - lat, r.lng - lng)));
+    const name = b.dataset.country || null;
+    closeRing(true);
+    state.country = name;
+    buildCountries(); renderMarkers();
+    if (name) {
+      const c = BOOK.find((x) => x.country === name);
       pauseRotation();
-      globe.pointOfView({ lat, lng, altitude: Math.min(1.6, Math.max(0.35, spread / 12)) }, 1400);
+      globe.pointOfView({ lat: c.lat, lng: c.lng, altitude: mobile() ? 1.5 : 1.15 }, 1400);
+      if (mobile()) $("#panel").classList.add("collapsed");
+    } else {
+      globe.pointOfView(CFG.globe.startView, 1400);
+      pauseRotation();
     }
   });
 
-  /* ---- Search: restaurant, city, country */
-  const input = $("#searchInput"), list = $("#searchResults");
-  input.addEventListener("input", () => {
-    const q = norm(input.value.trim());
-    if (q.length < 2) { list.innerHTML = ""; return; }
-    const hits = items.filter((r) => r._q.includes(q))
-      .sort((a, b) => (norm(b.name).startsWith(q) - norm(a.name).startsWith(q)) || b.stars - a.stars)
-      .slice(0, 12);
-    list.innerHTML = hits.length
-      ? hits.map((r) => `<li role="option" data-id="${r.id}"><span class="sr-stars s${r.stars}">${starsText(r.stars)}</span><b>${esc(r.name)}</b><small>${esc(r.city)}, ${esc(r.country)}</small></li>`).join("")
-      : `<li class="none">No results</li>`;
+  /* ---- Photos around the country, joined to its point by fine gold lines */
+  let ringEls = [];
+  function openRing(c) {
+    state.open = c;
+    if (state.country !== c.country) { state.country = c.country; buildCountries(); }
+    renderMarkers();
+    pauseRotation();
+    globe.pointOfView({ lat: c.lat, lng: c.lng, altitude: mobile() ? 1.5 : 1.15 }, 1000);
+    if (mobile()) $("#panel").classList.add("collapsed");
+
+    $("#photos").innerHTML = c.dishes.map((d, i) => `
+      <button class="ph" type="button" data-i="${i}" style="animation-delay:${0.25 + i * 0.09}s" aria-label="${esc(d.name)}: view larger">
+        <img src="assets/dishes/${esc(d.img)}-sm.jpg" alt="${esc(d.name)}" loading="eager" />
+        <span>${esc(d.name)}</span>
+      </button>`).join("");
+    $("#lines").innerHTML = c.dishes.map((_, i) => `<line style="animation-delay:${0.15 + i * 0.09}s"/>`).join("");
+    ringEls = [...$("#photos").children];
+    $("#ring").hidden = false;
+    layoutRing();
+
+    $("#cap").innerHTML = `${flag(c.country)}<b>${esc(c.country)}</b><i>${esc(c.chapter)}</i><button type="button" aria-label="Close the dishes">×</button>`;
+    $("#cap").hidden = false;
+    $("#cap button").onclick = () => closeRing();
+  }
+  function closeRing(silent) {
+    if (!state.open) return;
+    state.open = null;
+    $("#ring").hidden = true; $("#cap").hidden = true;
+    $("#photos").innerHTML = ""; $("#lines").innerHTML = ""; ringEls = [];
+    if (!silent) { renderMarkers(); pauseRotation(); }
+  }
+  $("#photos").addEventListener("click", (e) => {
+    const b = e.target.closest(".ph"); if (!b || !state.open) return;
+    openLightbox(state.open, +b.dataset.i);
   });
-  list.addEventListener("click", (e) => {
-    const li = e.target.closest("[data-id]"); if (!li) return;
-    const r = items.find((x) => x.id === +li.dataset.id);
-    if (!state.stars.has(r.stars)) { state.stars.add(r.stars); buildFilters(); }
-    if (state.country && state.country !== r.country) { state.country = null; }
-    buildCountries();
-    list.innerHTML = ""; input.value = "";
-    select(r);
+
+  /* place photos on an ellipse around the point's screen position */
+  let slots = [];
+  function layoutRing() {
+    const c = state.open; if (!c) return;
+    const n = c.dishes.length, m = mobile();
+    const pw = m ? Math.min(104, innerWidth / 3.6) : Math.min(168, innerWidth / 8);
+    $("#ring").style.setProperty("--pw", pw + "px");
+    const rx = m ? innerWidth * 0.34 : Math.min(300, innerWidth * 0.2);
+    const ry = m ? Math.min(170, innerHeight * 0.2) : Math.min(215, innerHeight * 0.27);
+    const step = 360 / n, start = -90 + step / 2;
+    slots = c.dishes.map((_, i) => {
+      const a = (start + i * step) * Math.PI / 180;
+      return { dx: rx * Math.cos(a), dy: ry * Math.sin(a) };
+    });
+  }
+  function frame() {
+    requestAnimationFrame(frame);
+    const c = state.open; if (!c || !ringEls.length) return;
+    const p = globe.getScreenCoords(c.lat, c.lng, 0.005);
+    // is the point on the visible side of the globe?
+    const cam = globe.camera().position, q = globe.getCoords(c.lat, c.lng, 0);
+    const front = q.x * (cam.x - q.x) + q.y * (cam.y - q.y) + q.z * (cam.z - q.z) > 0;
+    const m = mobile();
+    const pw = parseFloat(getComputedStyle($("#ring")).getPropertyValue("--pw")) || 150;
+    const ph = pw * 0.75 + 22;
+    const panel = $("#panel"), pr = panel.getBoundingClientRect();
+    const leftEdge = !m && !panel.classList.contains("collapsed") ? pr.right + 14 : 8;
+    const minX = leftEdge + pw / 2, maxX = innerWidth - pw / 2 - 8;
+    const minY = (m ? 150 : 140) + ph / 2, maxY = innerHeight - ph / 2 - (m ? 60 : 110);
+    const lines = $("#lines").children;
+    ringEls.forEach((el, i) => {
+      const s = slots[i]; if (!s) return;
+      const x = Math.max(minX, Math.min(maxX, p.x + s.dx));
+      const y = Math.max(minY, Math.min(maxY, p.y + s.dy));
+      el.style.transform = `translate(${(x - pw / 2).toFixed(1)}px, ${(y - ph / 2).toFixed(1)}px)`;
+      el.classList.toggle("behind", !front);
+      const ln = lines[i];
+      if (ln) {
+        // line runs from the point to the nearest edge of the photo
+        const iy = y - 11;   // centre of the image (caption below)
+        ln.setAttribute("x1", p.x); ln.setAttribute("y1", p.y);
+        const hw = pw / 2, hh = pw * 0.375, dx = p.x - x, dy = p.y - iy;
+        const k = Math.min(hw / Math.abs(dx || 1e-6), hh / Math.abs(dy || 1e-6), 1);
+        ln.setAttribute("x2", (x + dx * k).toFixed(1)); ln.setAttribute("y2", (iy + dy * k).toFixed(1));
+        ln.style.visibility = front ? "visible" : "hidden";
+      }
+    });
+  }
+
+  /* ---- Lightbox: bigger photo, link to the book */
+  const lb = $("#lb");
+  let lbC = null, lbI = 0;
+  function showLb() {
+    const d = lbC.dishes[lbI];
+    const img = $("#lbImg img");
+    img.src = `assets/dishes/${d.img}-sm.jpg`;            // instant, then sharp
+    const big = new Image(); big.onload = () => { if (lbC && lbC.dishes[lbI] === d) img.src = big.src; }; big.src = `assets/dishes/${d.img}.jpg`;
+    img.alt = d.name;
+    $("#lbName").textContent = d.name;
+    $("#lbCountry").innerHTML = `${esc(lbC.country)} · ${esc(lbC.chapter)}`;
+    $("#lbCount").textContent = `${lbI + 1} / ${lbC.dishes.length}`;
+  }
+  function openLightbox(c, i) {
+    lbC = c; lbI = i; showLb();
+    lb.hidden = false;
+    requestAnimationFrame(() => lb.classList.add("open"));
+    lb.querySelector(".lb-close").focus();
+  }
+  function closeLightbox() {
+    if (lb.hidden) return;
+    lb.classList.remove("open");
+    setTimeout(() => { lb.hidden = true; }, 300);
+  }
+  const lbMove = (k) => { lbI = (lbI + k + lbC.dishes.length) % lbC.dishes.length; showLb(); };
+  $("#lbImg").href = AMAZON; $("#lbBuy").href = AMAZON;
+  lb.addEventListener("click", (e) => { if (e.target.closest("[data-close]")) closeLightbox(); });
+  lb.querySelector(".lb-prev").onclick = () => lbMove(-1);
+  lb.querySelector(".lb-next").onclick = () => lbMove(1);
+
+  addEventListener("keydown", (e) => {
+    if (!$("#eopModal").hidden) return;
+    if (!lb.hidden) {
+      if (e.key === "Escape") closeLightbox();
+      else if (e.key === "ArrowLeft") lbMove(-1);
+      else if (e.key === "ArrowRight") lbMove(1);
+      return;
+    }
+    if (e.key === "Escape") closeRing();
   });
-  input.addEventListener("keydown", (e) => { if (e.key === "Enter") { const f = list.querySelector("[data-id]"); if (f) f.click(); } });
-  addEventListener("keydown", (e) => { if (e.key === "Escape") closeCard(); });
 
   /* ---- Panel collapse, links */
   $("#panelToggle").onclick = () => $("#panel").classList.toggle("collapsed");
   $("#brand").href = CFG.links.logo;
+  $("#getBook").href = AMAZON;
 
   /* ---- Europe on a Plate panel */
   const eop = $("#eopModal"), eopBtn = $("#eopBtn");
-  $("#eopBuy").href = CFG.amazonUrl;
+  $("#eopBuy").href = AMAZON;
   function openEop() {
     eop.hidden = false;
     requestAnimationFrame(() => eop.classList.add("open"));
@@ -247,8 +290,7 @@
   eop.addEventListener("click", (e) => { if (e.target.closest("[data-close]")) closeEop(); });
   addEventListener("keydown", (e) => { if (e.key === "Escape" && !eop.hidden) { e.stopImmediatePropagation(); closeEop(); } }, true);
 
-  /* ---- Visitor counter (works on the live site; hidden if unavailable) */
-  let visitors = null;
+  /* ---- Visitor counter: real visitors + starting number (works on the live site) */
   (async () => {
     let seen = false;
     try { seen = localStorage.getItem("ccd-atlas-vizitat") === "1"; } catch (e) {}
@@ -256,15 +298,15 @@
       const r = await fetch("/api/vizitatori" + (seen ? "" : "?nou=1"));
       if (!r.ok) return;
       const j = await r.json();
-      visitors = j.vizitatori;
+      const n = Number(j.vizitatori);
+      if (!isFinite(n)) return;
       const v = $("#visitors");
-      v.textContent = Number(visitors).toLocaleString("ro-RO");
+      v.textContent = (n + (CFG.visitorsStart || 0)).toLocaleString("en-US");
       v.hidden = false;
       try { localStorage.setItem("ccd-atlas-vizitat", "1"); } catch (e) {}
     } catch (e) { /* no counter */ }
   })();
 
-  buildFilters();
   buildCountries();
   initGlobe();
 })();

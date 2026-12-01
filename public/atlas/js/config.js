@@ -1,24 +1,20 @@
 /* ==========================================================================
-   Interactive Culinary Atlas of the World — CONFIGURATION (version 1)
+   Europe on a Plate — CONFIGURATION
    Created by Christian Coandă
    ========================================================================== */
 
 window.ATLAS_CONFIG = {
   owner: "Christian Coandă",
 
-  /* ---- Amazon page for "Europe on a Plate": replace this one line with the book's exact Amazon link ---- */
-  amazonUrl: "https://www.amazon.com/dp/B0HJ97HVNC",
+  /* ---- Amazon page for "Europe on a Plate": every dish photo and "Get the Book" open this link ---- */
+  amazonUrl: "https://www.amazon.com/Europe-Plate-Countries-Culture-Collection/dp/B0HJ97HVNC?th=1",
+
+  /* Visitor counter shows real visitors + this starting number */
+  visitorsStart: 500,
 
   links: {
     logo: "https://carte-de-bucate-digitala.vercel.app",
     europeOnAPlate: "https://carte-de-bucate-digitala.vercel.app/carte"
-  },
-
-  /* Point colours by number of Michelin stars */
-  starColors: {
-    3: "#ffd34d",   // gold
-    2: "#ffffff",   // white
-    1: "#b9bec7"    // grey-white
   },
 
   globe: {
