@@ -114,6 +114,10 @@ body.eop-lock { overflow: hidden; }
 .eop-sub { margin: 10px 0 0; font-family: var(--serif); font-style: italic; font-size: clamp(1.05rem, 2.6vw, 1.3rem); color: rgba(243,220,156,.9); }
 .eop-body { margin-top: 24px; text-align: left; font-size: .96rem; line-height: 1.7; color: rgba(243,239,230,.86); }
 .eop-body p { margin: 0 0 14px; }
+.eop-dishes { margin: 0 0 14px; padding-left: 18px; font-size: .9em; line-height: 1.6; }
+.eop-dishes li { margin-bottom: 6px; }
+.eop-dishes strong { color: #fff6dc; font-weight: 600; }
+.eop-dishes em { color: rgba(243,239,230,.6); }
 .eop-body h3 { margin: 26px 0 12px; text-align: center; font-family: var(--serif); font-weight: 600; font-size: 1.15rem; letter-spacing: .2em; text-transform: uppercase; color: var(--gold-soft); }
 .eop-body h3::before, .eop-body h3::after { content: "—"; margin: 0 .6em; color: rgba(255,211,77,.5); }
 .eop-buy { display: block; margin: 26px auto 0; max-width: 460px; padding: 17px 24px; border-radius: 999px; text-decoration: none; text-align: center;

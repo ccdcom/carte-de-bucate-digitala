@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://carte-de-bucate-digitala.vercel.app/sitemap.xml
