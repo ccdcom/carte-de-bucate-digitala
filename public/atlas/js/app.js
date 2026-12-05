@@ -308,11 +308,16 @@
   })();
 
   /* ---- Direct links to a country, e.g. /atlas#romania (used by the Pinterest pins) */
-  const slug = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const slug = (t) => t.normalize("NFKD").replace(/[^\x00-\x7f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   function fromHash() {
     const h = decodeURIComponent(location.hash.slice(1)).toLowerCase();
-    const c = h && BOOK.find((x) => slug(x.country) === h);
-    if (c && (!state.open || state.open.country !== c.country)) openRing(c);
+    if (!h) return;
+    // a country (#romania) opens its dishes; a dish (#sarmale) also opens that photo large
+    let c = BOOK.find((x) => slug(x.country) === h), di = -1;
+    if (!c) for (const x of BOOK) { const i = x.dishes.findIndex((d) => slug(d.name) === h); if (i >= 0) { c = x; di = i; break; } }
+    if (!c) return;
+    if (!state.open || state.open.country !== c.country) openRing(c);
+    if (di >= 0) setTimeout(() => openLightbox(c, di), 1300);
   }
   addEventListener("hashchange", fromHash);
 
