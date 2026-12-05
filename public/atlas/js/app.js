@@ -74,7 +74,7 @@
     const size = () => globe.width(innerWidth).height(innerHeight);
     size(); addEventListener("resize", () => { size(); if (state.open) layoutRing(); });
     renderMarkers();
-    globe.onGlobeReady(() => { $("#loader").classList.add("gone"); sharpen(); });
+    globe.onGlobeReady(() => { $("#loader").classList.add("gone"); sharpen(); setTimeout(fromHash, 600); });
     setTimeout(() => $("#loader").classList.add("gone"), 6000);
     requestAnimationFrame(frame);
   }
@@ -306,6 +306,15 @@
       try { localStorage.setItem("ccd-atlas-vizitat", "1"); } catch (e) {}
     } catch (e) { /* no counter */ }
   })();
+
+  /* ---- Direct links to a country, e.g. /atlas#romania (used by the Pinterest pins) */
+  const slug = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  function fromHash() {
+    const h = decodeURIComponent(location.hash.slice(1)).toLowerCase();
+    const c = h && BOOK.find((x) => slug(x.country) === h);
+    if (c && (!state.open || state.open.country !== c.country)) openRing(c);
+  }
+  addEventListener("hashchange", fromHash);
 
   buildCountries();
   initGlobe();
