@@ -256,3 +256,6 @@ body.eop-lock { overflow: hidden; }
 .eop-also-btn { display: inline-block; margin-top: 14px; padding: 10px 22px; border-radius: 999px; text-decoration: none; font-family: var(--serif); font-weight: 700; letter-spacing: .06em; color: #ffe9a8; border: 1px solid rgba(255,211,77,.55); background: rgba(255,211,77,.08); transition: background .2s, transform .2s; }
 .eop-also-btn:hover { background: rgba(255,211,77,.18); transform: translateY(-1px); }
 .eop-also-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+.eop-lead { font-family: var(--serif); font-size: 1.3rem; font-style: italic; text-align: center; color: var(--gold-soft) !important; margin-bottom: 18px !important; }
+.eop-quote { font-family: var(--serif); font-size: 1.15rem; font-style: italic; text-align: center; color: #fff3cf !important; margin: 18px 0 !important; }
