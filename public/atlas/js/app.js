@@ -273,7 +273,9 @@
   /* ---- Europe on a Plate panel */
   const eop = $("#eopModal"), eopBtn = $("#eopBtn");
   $("#eopBuy").href = AMAZON;
+  const eopVideo = $("#eopVideo");
   function openEop() {
+    if (eopVideo && !eopVideo.src) eopVideo.src = eopVideo.dataset.src;   // load the teaser only when the panel opens
     eop.hidden = false;
     requestAnimationFrame(() => eop.classList.add("open"));
     document.body.classList.add("eop-lock");
@@ -283,7 +285,7 @@
     if (eop.hidden) return;
     eop.classList.remove("open");
     document.body.classList.remove("eop-lock");
-    setTimeout(() => { eop.hidden = true; }, 320);
+    setTimeout(() => { eop.hidden = true; if (eopVideo) eopVideo.removeAttribute("src"); }, 320);   // stops the video
     eopBtn.focus();
   }
   eopBtn.onclick = openEop;
