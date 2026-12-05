@@ -245,3 +245,14 @@ body.eop-lock { overflow: hidden; }
   .visitors { display: block; bottom: auto; top: 84px; left: 12px; transform: none; font-size: .66rem; }
 }
 @media (prefers-reduced-motion: reduce) { .mk-dot::before, .mk-dot::after, .mk-hint, #ring line, .ph { animation: none; opacity: 1; stroke-dashoffset: 0; } }
+
+/* second book of the collection */
+.eop-also { margin: 34px auto 0; max-width: 520px; text-align: center; }
+.eop-also .eop-ornament { margin-bottom: 14px; }
+.eop-also-k { margin: 0; font-size: .72rem; letter-spacing: .22em; text-transform: uppercase; color: var(--ink-dim); }
+.eop-also h3 { margin: 8px 0 0; font-family: var(--serif); font-size: 1.7rem; font-weight: 600; color: #fff3cf; letter-spacing: .03em; }
+.eop-also-sub { margin: 2px 0 10px; font-family: var(--serif); font-style: italic; color: var(--gold-soft); font-size: 1.08rem; }
+.eop-also p:not(.eop-also-k):not(.eop-also-sub) { margin: 0; font-size: .92rem; line-height: 1.6; color: var(--ink-dim); }
+.eop-also-btn { display: inline-block; margin-top: 14px; padding: 10px 22px; border-radius: 999px; text-decoration: none; font-family: var(--serif); font-weight: 700; letter-spacing: .06em; color: #ffe9a8; border: 1px solid rgba(255,211,77,.55); background: rgba(255,211,77,.08); transition: background .2s, transform .2s; }
+.eop-also-btn:hover { background: rgba(255,211,77,.18); transform: translateY(-1px); }
+.eop-also-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
